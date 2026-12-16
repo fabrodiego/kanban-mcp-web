@@ -1,0 +1,9 @@
+**/node_modules
+dist
+web/dist
+.angular
+web/.angular
+.git
+.env
+*.log
+server/src/**/*.test.ts
