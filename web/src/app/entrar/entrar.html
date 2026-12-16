@@ -1,0 +1,24 @@
+<main class="tela">
+  <form class="cartao" (ngSubmit)="enviar()" autocomplete="on">
+    <div class="marca">
+      <img src="logo.svg" alt="" width="44" height="44" />
+      <div>
+        <h1>Kanban <span>MCP</span></h1>
+        <p>Painel do quadro de tarefas</p>
+      </div>
+    </div>
+
+    @if (erro()) {
+      <p class="erro" role="alert">{{ erro() }}</p>
+    }
+
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" required autocomplete="username" [(ngModel)]="email" />
+
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" required minlength="16" autocomplete="current-password" [(ngModel)]="senha" />
+
+    <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Entrando…' : 'Entrar' }}</button>
+    <p class="dica">Use o mesmo e-mail e senha do quadro.</p>
+  </form>
+</main>

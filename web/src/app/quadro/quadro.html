@@ -1,0 +1,126 @@
+<header class="topo">
+  <a class="marca" routerLink="/" aria-label="Início">
+    <img src="logo.svg" alt="" width="30" height="30" />
+    <span>Kanban <b>MCP</b></span>
+  </a>
+
+  <nav class="abas" aria-label="Projetos">
+    @for (p of eu()?.projetos ?? []; track p) {
+      <a [routerLink]="['/p', p]" routerLinkActive="ativa" [attr.aria-current]="p === projeto() ? 'page' : null">{{ nomeProjeto(p) }}</a>
+    }
+  </nav>
+
+  <div class="usuario">
+    <span class="nome">{{ eu()?.nome }}</span>
+    <button type="button" class="link" (click)="sair()">Sair</button>
+  </div>
+</header>
+
+@if (!projeto()) {
+  <main class="vazio">
+    <h2>Nenhum projeto liberado</h2>
+    <p>Peça a quem administra o quadro para liberar o acesso aos projetos.</p>
+  </main>
+} @else {
+  <main class="conteudo">
+    <div class="titulo">
+      <div>
+        <h1>{{ nomeProjeto(projeto()!) }}</h1>
+        <p class="resumo">
+          <span><i class="ponto" style="--cor: var(--st-em_andamento)"></i>{{ resumo().andamento }} em andamento</span>
+          <span><i class="ponto" style="--cor: var(--st-impedido_publicacao)"></i>{{ resumo().publicacao }} esperando publicação</span>
+          <span><i class="ponto" style="--cor: var(--st-impedido_bloqueio)"></i>{{ resumo().bloqueio }} bloqueado{{ resumo().bloqueio === 1 ? '' : 's' }}</span>
+        </p>
+      </div>
+      <div class="atualizacao">
+        @if (atualizadoTexto()) {
+          <span>Atualizado {{ atualizadoTexto() }}</span>
+        }
+        <button type="button" class="botao" (click)="recarregar()" [disabled]="carregando()">
+          {{ carregando() ? 'Carregando…' : 'Atualizar' }}
+        </button>
+      </div>
+    </div>
+
+    @if (erro()) {
+      <p class="erro" role="alert">{{ erro() }}</p>
+    }
+
+    <section class="quadro" aria-label="Colunas do quadro">
+      @for (col of colunas(); track col.status) {
+        <div class="coluna" [style.--cor]="'var(--st-' + col.status + ')'">
+          <h2>
+            <i class="ponto"></i>{{ rotulo[col.status] }}
+            <span class="qtd">{{ col.cards.length }}</span>
+          </h2>
+          <ul>
+            @for (c of col.cards; track c.id) {
+              <li>
+                <button type="button" class="card" [class.sel]="selecionado() === c.id" (click)="abrir(c)">
+                  <span class="id">#{{ c.id }}</span>
+                  <span class="t">{{ c.titulo }}</span>
+                  @if (c.nota && c.status === 'impedido_bloqueio') {
+                    <span class="nota">{{ c.nota }}</span>
+                  }
+                  <span class="meta">
+                    <span class="resp">{{ c.responsavel }}</span>
+                    @if (c.repo) {
+                      <span class="repo">{{ c.repo.split('/')[1] }}</span>
+                    }
+                    <span class="quando">{{ ha(c.atualizado_em) }}</span>
+                  </span>
+                </button>
+              </li>
+            } @empty {
+              <li class="sem">Nenhum card</li>
+            }
+          </ul>
+        </div>
+      }
+    </section>
+  </main>
+}
+
+@if (selecionado()) {
+  <div class="veu" (click)="fechar()" aria-hidden="true"></div>
+  <aside class="painel" role="dialog" aria-modal="true" aria-labelledby="titulo-card">
+    <button type="button" class="fechar" (click)="fechar()" aria-label="Fechar">×</button>
+    @if (detalhe(); as d) {
+      <p class="id">#{{ d.card.id }} · {{ nomeProjeto(d.card.projeto) }}</p>
+      <h2 id="titulo-card">{{ d.card.titulo }}</h2>
+      <p class="selo" [style.--cor]="'var(--st-' + d.card.status + ')'"><i class="ponto"></i>{{ rotulo[d.card.status] }}</p>
+
+      <dl>
+        <dt>Responsável</dt><dd>{{ d.card.responsavel }}</dd>
+        <dt>Objetivo</dt><dd>{{ d.card.objetivo }}</dd>
+        @if (d.card.contexto) { <dt>Contexto</dt><dd class="pre">{{ d.card.contexto }}</dd> }
+        @if (d.card.nota) { <dt>Nota</dt><dd class="pre">{{ d.card.nota }}</dd> }
+        @if (d.card.repo) { <dt>Repositório</dt><dd class="mono">{{ d.card.repo }}</dd> }
+        @if (d.card.branch) { <dt>Branch</dt><dd class="mono">{{ d.card.branch }}</dd> }
+        @if (d.card.pr_url) { <dt>PR</dt><dd><a [href]="d.card.pr_url" target="_blank" rel="noopener noreferrer">{{ d.card.pr_url }}</a></dd> }
+        @if (d.card.arquivos.length) {
+          <dt>Arquivos</dt>
+          <dd><ul class="arquivos">@for (a of d.card.arquivos; track a) { <li class="mono">{{ a }}</li> }</ul></dd>
+        }
+        <dt>Atualizado</dt><dd>{{ dataHora(d.card.atualizado_em) }}</dd>
+      </dl>
+
+      <h3>Histórico</h3>
+      <ol class="historico">
+        @for (e of d.historico; track e.id) {
+          <li>
+            <span class="quando">{{ dataHora(e.criado_em) }}</span>
+            <span><b>{{ e.usuario }}</b> {{ acao(e) }}</span>
+            @if (e.nota) { <span class="pre nota-h">{{ e.nota }}</span> }
+          </li>
+        }@empty {
+          <li class="sem-hist">Sem histórico.</li>
+        }
+      </ol>
+    } @else if (erroDetalhe()) {
+      <p class="erro">{{ erroDetalhe() }}</p>
+    } @else {
+      <p class="carregando">Carregando…</p>
+    }
+  </aside>
+}
