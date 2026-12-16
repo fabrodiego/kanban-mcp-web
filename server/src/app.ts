@@ -175,6 +175,10 @@ export function criarApp(op: Opcoes): Express {
         },
       }),
     );
+    // Caminho com extensão (ex.: /logo.svg) que não existe é arquivo faltando: 404, não a página.
+    app.get(/^\/(?!api\/).*\.[a-z0-9]+$/i, (_req, res) => {
+      res.status(404).type('text/plain').send('Arquivo não encontrado');
+    });
     app.get(/^(?!\/api\/).*/, (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(join(pasta, 'index.html'));
